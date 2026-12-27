@@ -1,0 +1,30 @@
+# 前端
+client/node_modules/
+client/dist/
+client/dist-ssr/
+client/*.local
+
+# 后端
+server/*.exe
+server/*.exe~
+server/*.dll
+server/*.so
+server/*.dylib
+server/*.test
+server/*.out
+server/__debug_bin*
+server/server
+server/go.work
+server/go.work.sum
+server/vendor/
+server/logs/
+server/resources/
+
+# 编辑器与系统
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+*.log

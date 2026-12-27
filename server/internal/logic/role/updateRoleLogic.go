@@ -1,0 +1,63 @@
+package role
+
+import (
+	"fmt"
+	"strconv"
+
+	"server/internal/common/enum"
+	"server/internal/model"
+	"server/internal/svc"
+	"server/internal/types/req/role"
+	"github.com/mzjianlu/tangyuan/core/httpx"
+	"github.com/mzjianlu/tangyuan/core/logz"
+)
+
+// UpdateRoleLogic 更新角色业务。
+type UpdateRoleLogic struct {
+	c     httpx.Context
+	svctx *svc.ServiceContext
+}
+
+// NewUpdateRoleLogic 创建更新角色逻辑。
+func NewUpdateRoleLogic(c httpx.Context, svctx *svc.ServiceContext) *UpdateRoleLogic {
+	return &UpdateRoleLogic{c: c, svctx: svctx}
+}
+
+// UpdateRole 仅更新角色名称和描述。
+func (l *UpdateRoleLogic) UpdateRole(r *role.RoleUpdateRequest) error {
+	id, _ := strconv.ParseInt(r.ID, 10, 64)
+	ctx := l.c.Request.Context()
+
+	role, err := l.svctx.Dao.Role.FindByID(ctx, id)
+	if err != nil {
+		logz.Error("查询角色失败", logz.Err(err))
+		return fmt.Errorf("更新角色失败")
+	}
+	if role == nil {
+		return fmt.Errorf("角色不存在")
+	}
+	if role.Builtin == enum.FounderYes {
+		return fmt.Errorf("不能编辑系统默认角色")
+	}
+
+	if err = l.svctx.Dao.Role.Update(ctx, nil, &model.Role{
+		ID:          id,
+		Name:        r.Name,
+		Description: r.Description,
+	}); err != nil {
+		if model.IsNotFound(err) {
+			return fmt.Errorf("角色不存在")
+		}
+		logz.Error("更新角色失败", logz.Err(err))
+		return fmt.Errorf("更新角色失败")
+	}
+	if _, err = l.svctx.Dao.Role.DelCacheByID(ctx, id); err != nil {
+		logz.Error("清理角色缓存失败", logz.Err(err))
+		return fmt.Errorf("更新角色失败")
+	}
+	if _, err = l.svctx.Dao.Role.DelCacheByCode(ctx, role.Code); err != nil {
+		logz.Error("清理角色缓存失败", logz.Err(err))
+		return fmt.Errorf("更新角色失败")
+	}
+	return nil
+}
