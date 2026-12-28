@@ -56,7 +56,7 @@ backstage-template/          ← 主仓库，唯一提交和推送的仓库
 
 ### 同步两个模板
 
-命令都在主仓库根目录执行，对象是 GitHub 远程。
+命令都在主仓库根目录执行，对象是 GitHub 远程。同步分两步：先更新下拉仓库，再按文件合并。不要删除 `client/`、`server/` 后重新下载，不要用 zip、`git archive` 或整目录覆盖。不要在文档里记录上次合入的模板提交号。
 
 1. 看主仓库工作区是否干净：
 
@@ -64,7 +64,7 @@ backstage-template/          ← 主仓库，唯一提交和推送的仓库
 git status
 ```
 
-有未提交改动就停止。
+有未提交改动就停止，先问用户。
 
 2. 首次加上两个只拉不推的远程。远程已经存在时跳过这组命令：
 
@@ -75,14 +75,14 @@ git remote set-url --push react-template DISABLED
 git remote set-url --push go-template DISABLED
 ```
 
-3. 从 GitHub 拉取。这两条只更新远程跟踪分支，不会改 `client/`、`server/`：
+3. 更新下拉仓库。这两条只更新远程跟踪分支，不会改 `client/`、`server/`：
 
 ```bash
 git fetch react-template
 git fetch go-template
 ```
 
-4. 主仓库已有提交后，对照远程 `main` 和本仓库目录：
+4. 对照当前目录和远程 `main`：
 
 ```bash
 git log -5 --oneline react-template/main
@@ -91,22 +91,75 @@ git diff --stat HEAD:client react-template/main
 git diff --stat HEAD:server go-template/main
 ```
 
-`git diff` 有差异时退出码是 `1`，这不表示命令失败。对照时忽略 `node_modules`、`dist`、`logs`、`resources`。
+`git diff` 有差异时退出码是 `1`，这不表示命令失败。对照时忽略 `node_modules`、`dist`、`logs`、`resources`。对照前先把模板文件里的上游名字改成本仓库名字，否则会把命名差异当成业务差异：
 
-5. 用户明确要求合入时，再把远程 `main` 合进对应目录。这两条会生成提交：
+| 上游名字 | 本仓库名字 |
+|------|------|
+| npm 包名 `react-backstage-template` | `client` |
+| Go 模块 `github.com/mzjianlu/go-backstage-template`，import 同前缀 | 模块 `server`，import `server/...` |
+| 服务名、库名、示例密钥里的 `go-backstage-template` | `backstage-template` |
+| 文档里的「仓库根目录」、模板项目名 | `client/` 或 `server/` 目录、本项目后端 |
+
+5. 用户明确要求合入时，按文件合并远程 `main`。合入只改工作区，不自动提交。
+
+三路合并的三份内容：
+
+| 角色 | 内容 |
+|------|------|
+| base | 当前目录所对应的模板提交，名字已改成本仓库名字 |
+| ours | 当前 `client/` 或 `server/` 工作区文件 |
+| theirs | 远程 `main` 对应文件，名字已改成本仓库名字 |
+
+base 当场从远程历史里找：把本地文件里的本仓库名字临时改回上游名字，再和远程各提交对照，取内容最接近的那个提交。不要把这个提交号写进文档。
+
+取出模板文件用 `git show`，先改成本仓库名字，再和本地文件合并。不要解压整个目录：
 
 ```bash
-git subtree pull --prefix=client react-template main --squash
-git subtree pull --prefix=server go-template main --squash
+git show <client-base>:package.json
+git show react-template/main:package.json
+git show <server-base>:internal/logic/user/createUserLogic.go
+git show go-template/main:internal/logic/user/createUserLogic.go
 ```
 
-只保留模板的通用改动。本仓库自己的命名和配置留在本地：
+按文件处理：
+
+| 情况 | 做法 |
+|------|------|
+| ours 与改名后的 theirs 相同 | 不动 |
+| ours 与改名后的 base 相同，模板有更新 | 采用改名后的 theirs |
+| 模板没改，本地改过 | 保留 ours |
+| 底层结构两边都改了 | 采用改名后的 theirs，再核对本仓库名字 |
+| 业务层或配置两边都改了 | `git merge-file` 三路合并，冲突停下来问用户 |
+| 模板新增文件 | 按改名后的 theirs 加入 |
+| 模板删除文件，本地相对 base 没改 | 删除本地文件 |
+| 模板删除文件，本地改过 | 停下来问用户 |
+| 只存在于本地的业务或配置文件 | 保留 |
+
+底层结构跟模板，业务层和配置合并：
+
+| 范围 | 客户端 | 服务端 |
+|------|------|------|
+| 底层结构，跟模板 | 构建与依赖、`src/theme/`、`src/utils/`、`src/hooks/`、`src/stores/`、`src/layouts/`、通用基础组件 | `go.mod`、`go.sum`、`main.go`、`internal/config/`、`internal/svc/` 里除 `instruct/` 以外的文件、`internal/middleware/`、`internal/common/`、`schema/`、`internal/model/`、`.gitignore` |
+| 业务层，合并 | `src/pages/`、`src/services/`、`src/types/`、`mock/`、`src/router/menus.ts`、`src/router/routes.tsx`，以及本仓库改过的业务组件 | `internal/handler/`、`internal/logic/`、`internal/dao/`、`internal/dto/`、`internal/mapper/`、`internal/types/`、`internal/utils/`、`internal/svc/instruct/` |
+| 配置，合并 | `package.json` 的包名、`.env`、本地文档约定 | `etc/config.yml`、`etc/casbin/`、本地文档约定 |
+
+业务或配置需要三路合并时，先把改名后的 base、theirs 写成临时文件，再合并进工作区文件：
+
+```bash
+git merge-file client/src/pages/system/user/index.tsx base.tsx theirs.tsx
+git merge-file server/internal/logic/user/createUserLogic.go base.go theirs.go
+```
+
+`git merge-file` 的三个参数依次是 ours、base、theirs。有冲突时退出码不是 `0`，停下来问用户。
+
+合入后必须仍是本仓库名字：
 
 | 合入后必须仍是 | 位置 |
 |------|------|
 | npm 包名 `client` | `client/package.json` |
 | Go 模块 `server`，import 为 `server/...` | `server/go.mod` 和 Go 源码 |
 | 服务名、库名 `backstage-template` | `server/etc/config.yml` |
+| JWT 密钥保持本地值 | `server/etc/config.yml` |
 
 上游仍使用 `react-backstage-template`、`github.com/mzjianlu/go-backstage-template`。合入后如果这些名字被还原，改回上表。
 
@@ -149,6 +202,7 @@ git push
 - 不要启动 Go 服务，也不要为了验证去启动长期运行的前端或后端进程，除非用户明确要求。
 - 不要直接改数据库。
 - 不要把 `client/`、`server/` 的改动推回两个模板仓库。
+- 同步模板时不要删除 `client/`、`server/` 后重新下载，不要用 zip、`git archive` 或整目录覆盖。
 - 不要在 `client/`、`server/` 目录里执行 `git pull` 或 `git push`。
 - 不要提交或推送主仓库，除非用户明确要求。
 - 不要在回复、日志或文档里写出完整口令、令牌、密钥或连接串。

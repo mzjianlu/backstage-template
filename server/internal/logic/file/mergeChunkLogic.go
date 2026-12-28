@@ -15,6 +15,7 @@ import (
 	"server/internal/svc"
 	reqfile "server/internal/types/req/file"
 	"server/internal/utils"
+	"github.com/mzjianlu/go-databasts/snowflake"
 	kitdir "github.com/mzjianlu/gokit/path/dir"
 	"github.com/mzjianlu/gokit/path/file"
 	"github.com/mzjianlu/tangyuan/core/httpx"
@@ -117,7 +118,7 @@ func (l *MergeChunkLogic) MergeChunk(r *reqfile.ChunkMergeRequest) (*fileDto.Fil
 		return nil, fmt.Errorf("合并分片失败")
 	}
 
-	fileID := l.svctx.Snowflake.NextID()
+	fileID := snowflake.NextID()
 	ctx := l.c.Request.Context()
 	if err = l.svctx.Dao.File.Create(ctx, nil, &model.File{
 		ID:         fileID,

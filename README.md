@@ -36,7 +36,7 @@ npx pnpm dev:mock
 
 ## 同步上游模板
 
-在主仓库根目录从 GitHub 远程拉取，不使用本机其他模板目录。完整步骤见 [AGENTS.md](AGENTS.md) 第 3 节。
+在主仓库根目录从 GitHub 远程更新下拉仓库，再按文件合并。底层结构跟模板，业务层和配置合并。不要删除目录后重新下载，也不要用 zip 覆盖。完整步骤见 [AGENTS.md](AGENTS.md) 第 3 节。
 
 ```bash
 git fetch react-template
