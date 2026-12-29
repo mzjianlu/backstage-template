@@ -12,6 +12,8 @@
 
 上游模板是两个 GitHub 远程。本仓库的 `client/`、`server/` 只是它们的副本，里面没有自己的 `.git`。同步时直接 `git fetch` 这两个远程，不使用本机其他目录。
 
+前端规范、后端规范和对应代码都以上游模板为准。本仓库是把两个模板放在一起的工作副本，不是新的模板源头。后续模板或新项目从 `react-backstage-template`、`go-backstage-template` 拉取，不要按本仓库整仓复制，也不要把本仓库改过的文档约定当成上游模板规范。
+
 | 本仓库目录 | 远程名 | 远程地址 | 分支 |
 |------|------|------|------|
 | `client/` | `react-template` | `https://github.com/mzjianlu/react-backstage-template.git` | `main` |
@@ -35,7 +37,7 @@ backstage-template/          ← 主仓库，唯一提交和推送的仓库
 | 后端 | `server/AGENTS.md`，以及其中指向的 `docs/standards` |
 | 前端 | `client/AGENTS.md`，界面改动再读 `client/DESIGN.md` |
 
-进入 `server` 或 `client` 改代码时，同时遵守该目录自己的 `AGENTS.md`。那些文档里的「仓库根目录」若指命令执行位置，以后端或前端目录为准；Git 操作一律在主仓库根目录执行。
+进入 `server` 或 `client` 改代码时，同时遵守该目录自己的 `AGENTS.md`。那些文档跟对应上游模板走。文档里的「仓库根目录」若指命令执行位置，以后端或前端目录为准；Git 操作一律在主仓库根目录执行。
 
 ## 3. Git 规则
 
@@ -91,14 +93,14 @@ git diff --stat HEAD:client react-template/main
 git diff --stat HEAD:server go-template/main
 ```
 
-`git diff` 有差异时退出码是 `1`，这不表示命令失败。对照时忽略 `node_modules`、`dist`、`logs`、`resources`。对照前先把模板文件里的上游名字改成本仓库名字，否则会把命名差异当成业务差异：
+`git diff` 有差异时退出码是 `1`，这不表示命令失败。对照时忽略 `node_modules`、`dist`、`logs`、`resources`。对照和合入都以远程模板 `main` 为准，不要拿本仓库当前文档去定义模板该长什么样。对照前只改代码和配置里必须落地的名字，否则会把命名差异当成业务差异。文档保持模板原文，包括「仓库根目录」和模板项目名：
 
 | 上游名字 | 本仓库名字 |
 |------|------|
 | npm 包名 `react-backstage-template` | `client` |
 | Go 模块 `github.com/mzjianlu/go-backstage-template`，import 同前缀 | 模块 `server`，import `server/...` |
-| 服务名、库名、示例密钥里的 `go-backstage-template` | `backstage-template` |
-| 文档里的「仓库根目录」、模板项目名 | `client/` 或 `server/` 目录、本项目后端 |
+| 服务名、库名、示例密钥、编译产物名里的 `go-backstage-template` | 服务名、库名、示例密钥用 `backstage-template`，编译产物名用 `server` |
+| 后端文档里的模块路径 `github.com/mzjianlu/go-backstage-template` | `server` |
 
 5. 用户明确要求合入时，按文件合并远程 `main`。合入只改工作区，不自动提交。
 
@@ -106,13 +108,13 @@ git diff --stat HEAD:server go-template/main
 
 | 角色 | 内容 |
 |------|------|
-| base | 当前目录所对应的模板提交，名字已改成本仓库名字 |
+| base | 当前目录所对应的模板提交，代码和配置里必须落地的名字已改成本仓库名字 |
 | ours | 当前 `client/` 或 `server/` 工作区文件 |
-| theirs | 远程 `main` 对应文件，名字已改成本仓库名字 |
+| theirs | 远程 `main` 对应文件，代码和配置里必须落地的名字已改成本仓库名字 |
 
 base 当场从远程历史里找：把本地文件里的本仓库名字临时改回上游名字，再和远程各提交对照，取内容最接近的那个提交。不要把这个提交号写进文档。
 
-取出模板文件用 `git show`，先改成本仓库名字，再和本地文件合并。不要解压整个目录：
+取出模板文件用 `git show`。代码和配置先改必须落地的名字，文档保持模板原文；后端文档里的模块路径改成 `server`，以便和 `go.mod` 一致。然后和本地文件合并。不要解压整个目录：
 
 ```bash
 git show <client-base>:package.json
@@ -141,7 +143,8 @@ git show go-template/main:internal/logic/user/createUserLogic.go
 |------|------|------|
 | 底层结构，跟模板 | 构建与依赖、`src/theme/`、`src/utils/`、`src/hooks/`、`src/stores/`、`src/layouts/`、通用基础组件 | `go.mod`、`go.sum`、`main.go`、`internal/config/`、`internal/svc/` 里除 `instruct/` 以外的文件、`internal/middleware/`、`internal/common/`、`schema/`、`internal/model/`、`.gitignore` |
 | 业务层，合并 | `src/pages/`、`src/services/`、`src/types/`、`mock/`、`src/router/menus.ts`、`src/router/routes.tsx`，以及本仓库改过的业务组件 | `internal/handler/`、`internal/logic/`、`internal/dao/`、`internal/dto/`、`internal/mapper/`、`internal/types/`、`internal/utils/`、`internal/svc/instruct/` |
-| 配置，合并 | `package.json` 的包名、`.env`、本地文档约定 | `etc/config.yml`、`etc/casbin/`、本地文档约定 |
+| 配置，合并 | `package.json` 的包名、`.env` | `etc/config.yml`、`etc/casbin/` |
+| 文档，跟模板 | `README.md`、`AGENTS.md`、`DESIGN.md` | `README.md`、`AGENTS.md`、`CONTRIBUTING.md`、`USER_GUIDE.md`、`docs/` |
 
 业务或配置需要三路合并时，先把改名后的 base、theirs 写成临时文件，再合并进工作区文件：
 
@@ -160,8 +163,9 @@ git merge-file server/internal/logic/user/createUserLogic.go base.go theirs.go
 | Go 模块 `server`，import 为 `server/...` | `server/go.mod` 和 Go 源码 |
 | 服务名、库名 `backstage-template` | `server/etc/config.yml` |
 | JWT 密钥保持本地值 | `server/etc/config.yml` |
+| 编译产物忽略名 `/server` | `server/.gitignore` |
 
-上游仍使用 `react-backstage-template`、`github.com/mzjianlu/go-backstage-template`。合入后如果这些名字被还原，改回上表。
+上游仍使用 `react-backstage-template`、`github.com/mzjianlu/go-backstage-template`。合入后如果这些名字被还原到代码或配置里，改回上表。文档里的模板项目名和「仓库根目录」保持模板原文，不要改写成只适用于本仓库的说法。
 
 6. 合入后做最小检查：
 
@@ -202,6 +206,7 @@ git push
 - 不要启动 Go 服务，也不要为了验证去启动长期运行的前端或后端进程，除非用户明确要求。
 - 不要直接改数据库。
 - 不要把 `client/`、`server/` 的改动推回两个模板仓库。
+- 不要把本仓库当作后续模板的来源。后续模板从两个上游模板仓库拉取。
 - 同步模板时不要删除 `client/`、`server/` 后重新下载，不要用 zip、`git archive` 或整目录覆盖。
 - 不要在 `client/`、`server/` 目录里执行 `git pull` 或 `git push`。
 - 不要提交或推送主仓库，除非用户明确要求。

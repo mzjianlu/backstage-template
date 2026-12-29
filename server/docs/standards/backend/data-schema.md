@@ -6,7 +6,7 @@
 
 表结构只改 `schema/model`。时间、JSON、乐观锁、雪花主键用 `github.com/mzjianlu/go-databasts/ent_database/fields`。
 
-改完后在 `server/` 目录执行：
+改完后在仓库根目录执行：
 
 ```bash
 go generate ./schema/...
@@ -81,6 +81,7 @@ func (d *Dao) db(tx *model.Tx) *model.Client {
 - 唯一约束冲突用 `model.IsConstraintError`。Logic 把它变成中文业务错误，例如「手机号已存在」。Dao 只返回 ent 或驱动错误。
 - 列表没有行时返回空切片，不返回 `nil` 切片。
 - 单表条件放在 Dao 里。不要在 Logic 里拼 SQL。
+- 分页没有指定排序时，默认按创建时间倒序。表没有创建时间字段时不排序。
 
 关联查询不要 JOIN。
 

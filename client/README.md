@@ -1,12 +1,10 @@
-# client
+# react前端后台模板
 
 基于 React 19、TypeScript 6、Vite 8 和 Ant Design 6 的管理后台。使用 React Router 8 管理路由，Zustand 管理共享状态，Axios 访问接口，Tailwind CSS 4 辅助排版。
 
-主仓库约定见[根目录 README](../README.md) 和 [AGENTS.md](../AGENTS.md)。
-
 ## 本地运行
 
-使用 Node.js 24 和 pnpm。后续命令都在 `client/` 目录执行。
+使用 Node.js 24 和 pnpm。后续命令都在仓库根目录执行。
 
 ```sh
 npx pnpm install

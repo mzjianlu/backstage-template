@@ -1,6 +1,6 @@
-# server
+# go-backstage-template
 
-本项目后端。提供登录、初始化、用户、角色、菜单和文件接口，内置 RBAC。
+后台管理模板后端。提供登录、初始化、用户、角色、菜单和文件接口，内置 RBAC。
 
 模块路径：`server`。
 
@@ -44,7 +44,7 @@
 
 ## 快速开始
 
-需要本机 PostgreSQL 和 Redis。按 [USER_GUIDE.md](USER_GUIDE.md) 填写 `etc/config.yml` 后，在 `server/` 目录执行：
+需要本机 PostgreSQL 和 Redis。按 [USER_GUIDE.md](USER_GUIDE.md) 填写 `etc/config.yml` 后，在仓库根目录执行：
 
 ```bash
 go run .

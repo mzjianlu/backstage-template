@@ -26,14 +26,8 @@
 - 单元格文本缩略在列 `render` 里用 [EllipsisTooltip](src/components/EllipsisTooltip.tsx) 包裹，并设置 `ellipsis: { showTitle: false }`。不要使用省略后的默认 `title`，也不要在 `PageTable` 里统一改列。内容为空时组件默认显示 `——`，其他占位通过 `empty` 传入。需要复制时传 `copyable`，空值不显示复制按钮。不需要缩略的空字符串用 [EmptyText](src/components/EmptyText.tsx)，空值同样默认显示 `——`，其他占位通过 `empty` 传入。
 - 新增受控页面时核对 `src/router/menus.ts` 和 `src/router/routes.tsx`。页面访问按用户菜单路径判断，操作显隐使用 `src/components/Permission.tsx` 和权限码。不要将受控页面加入本地免裁剪菜单。
 
-## Mock
-
-- 用户没有明确说明时，不要添加 mock 数据。不要往 `mock/api.ts` 写入新的业务样例。
-- 演示账号保留：演示管理员 `13800000001`、只读用户 `13800000002`。登录、刷新令牌、当前用户和菜单这些登录所需 mock 可以保留。
-- 新增接口时，mock 只补登录后能走到该接口的空实现或明确失败提示。需要样例数据时，等用户明确要求再加。
-
 ## 验证
 
 用 `pnpm dev:mock` 在 `127.0.0.1:5174` 独立验收前端。演示管理员 `13800000001`、只读用户 `13800000002`，密码填任意非空模拟值。重启重置数据，启动前设置 `VITE_MOCK_EMPTY=1` 可验收初始化流程。Mock 验证不代表真实后端联调通过。
 
-前端代码变更后，在 `client/` 目录执行 `pnpm lint` 和 `pnpm build`，再验证受影响的页面流程。
+前端代码变更后，在仓库根目录执行 `pnpm lint` 和 `pnpm build`，再验证受影响的页面流程。
