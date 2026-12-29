@@ -1,6 +1,6 @@
 # backstage-template
 
-客户端和服务端合在一起的工作副本。前端来自 [react-backstage-template](https://github.com/mzjianlu/react-backstage-template)，后端来自 [go-backstage-template](https://github.com/mzjianlu/go-backstage-template)，目录约定对照 `data-analysis-backend`。前后端规范和代码都以上游模板为准。本仓库不是新的模板源头，后续模板从这两个上游仓库拉取。
+客户端和服务端合在一起的后台基本模板。前端来自 [react-backstage-template](https://github.com/mzjianlu/react-backstage-template)，后端来自 [go-backstage-template](https://github.com/mzjianlu/go-backstage-template)，目录约定对照 `data-analysis-backend`。底层结构从这两个上游模板拉取。业务层以本仓库为准，后续也是直接拉取本仓库。
 
 ```text
 backstage-template/
@@ -36,7 +36,7 @@ npx pnpm dev:mock
 
 ## 同步上游模板
 
-在主仓库根目录从 GitHub 上的前后端模板远程更新，再按文件合并。对照和合入都以这两个模板的 `main` 为准，不以本仓库当前内容定义模板。底层结构跟模板，业务层和配置合并，文档跟模板。不要删除目录后重新下载，也不要用 zip 覆盖。完整步骤见 [AGENTS.md](AGENTS.md) 第 3 节。
+在主仓库根目录从 GitHub 远程更新下拉仓库，再按文件合并。底层结构跟模板，业务层以本仓库为准，配置合并。上游模板改不了业务层。不要删除目录后重新下载，也不要用 zip 覆盖。完整步骤见 [AGENTS.md](AGENTS.md) 第 3 节。
 
 ```bash
 git fetch react-template
