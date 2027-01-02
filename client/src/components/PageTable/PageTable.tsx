@@ -1,5 +1,5 @@
 import { ReloadOutlined, SettingOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, Checkbox, Dropdown, Space, Table, Tooltip, theme as antdTheme } from 'antd'
+import { Alert, Button, Card, Checkbox, Dropdown, Space, Table, Tooltip } from 'antd'
 import type { TableColumnsType, TableProps } from 'antd'
 import type { Key, ReactNode } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -14,6 +14,7 @@ type PageTableBase<T extends object, Q> = Omit<
   input?: Q
   title?: ReactNode
   actions?: ReactNode
+  renderFilters?: (tools: ReactNode) => ReactNode
   refresh?: number
   rowSelection?: Pick<NonNullable<TableProps<T>['rowSelection']>, 'getCheckboxProps'>
   batchActions?: (ctx: { selectedRowKeys: Key[]; onCleanSelected: () => void }) => ReactNode
@@ -42,6 +43,7 @@ export default function PageTable<T extends object, Q = unknown>(props: PageTabl
     columns,
     title,
     actions,
+    renderFilters,
     refresh = 0,
     rowSelection,
     batchActions,
@@ -52,7 +54,6 @@ export default function PageTable<T extends object, Q = unknown>(props: PageTabl
   } = props
   const paged = pagination !== false
   const message = useMessage()
-  const { token } = antdTheme.useToken()
   const [current, setCurrent] = useState(1)
   const [size, setSize] = useState(defaultSize)
   const [total, setTotal] = useState(0)
@@ -220,35 +221,37 @@ export default function PageTable<T extends object, Q = unknown>(props: PageTabl
     ? batchActions({ selectedRowKeys, onCleanSelected })
     : null
 
-  const toolbar = (
-    <div
-      className="app-table-tools app-block-title flex shrink-0 items-center justify-between"
-      style={{ padding: 'var(--app-gap, 16px)' }}
-    >
-      <div>{title}</div>
-      <Space size={8}>
-        {actions}
-        <Tooltip title={"刷新"}>
-          <Button type="text" aria-label="刷新" icon={<ReloadOutlined />} onClick={() => setReloadKey((key) => key + 1)} />
+  const tools = (
+    <Space size={8} wrap>
+      {actions}
+      <Tooltip title={"刷新"}>
+        <Button type="text" aria-label="刷新" icon={<ReloadOutlined />} onClick={() => setReloadKey((key) => key + 1)} />
+      </Tooltip>
+      <Dropdown trigger={['click']} menu={{ items: settingItems }}>
+        <Tooltip title={"列设置"}>
+          <Button type="text" aria-label="列设置" icon={<SettingOutlined />} />
         </Tooltip>
-        <Dropdown trigger={['click']} menu={{ items: settingItems }}>
-          <Tooltip title={"列设置"}>
-            <Button type="text" aria-label="列设置" icon={<SettingOutlined />} />
-          </Tooltip>
-        </Dropdown>
-      </Space>
-    </div>
+      </Dropdown>
+    </Space>
   )
 
   return (
-    <div className={`app-list flex h-full min-h-0 flex-1 flex-col overflow-hidden${batchActionNodes != null ? ' pb-14' : ''}`}>
+    <div className="app-list app-stack flex h-full min-h-0 flex-1 flex-col overflow-hidden">
       <Card
         className="flex h-full min-h-0 flex-1 flex-col overflow-hidden"
         classNames={{ body: 'flex min-h-0 flex-1 flex-col overflow-hidden p-0' }}
       >
-        {toolbar}
+        {renderFilters ? renderFilters(tools) : (
+          <div
+            className="app-table-tools app-block-title flex shrink-0 items-center justify-between"
+            style={{ padding: 'var(--app-gap, 16px)' }}
+          >
+            <div>{title}</div>
+            {tools}
+          </div>
+        )}
         {showSelectionBar ? (
-          <div className="shrink-0" style={{ paddingInline: 'var(--app-gap, 16px)', paddingTop: 'var(--app-gap, 16px)' }}>
+          <div className="app-selection-bar shrink-0">
             <Alert
               type="info"
               showIcon
@@ -257,7 +260,12 @@ export default function PageTable<T extends object, Q = unknown>(props: PageTabl
                   {"已选择"} <a>{selectedRowKeys.length}</a> {"项"}
                 </>
               }
-              action={<a onClick={onCleanSelected}>{"取消选择"}</a>}
+              action={
+                <Space size={12}>
+                  <a onClick={onCleanSelected}>{"取消选择"}</a>
+                  {batchActionNodes}
+                </Space>
+              }
             />
           </div>
         ) : null}
@@ -308,23 +316,6 @@ export default function PageTable<T extends object, Q = unknown>(props: PageTabl
           />
         </div>
       </Card>
-      {batchActionNodes != null ? (
-        <div
-          className="fixed right-0 bottom-0 z-[99] flex h-14 items-center justify-between"
-          style={{
-            left: 'var(--rail-width)',
-            paddingInline: 'var(--app-gap, 16px)',
-            background: token.colorBgElevated,
-            borderTop: `1px solid ${token.colorBorderSecondary}`,
-          }}
-        >
-          <div>
-            {"已选择"} <a className="font-semibold">{selectedRowKeys.length}</a>{' '}
-            {"项"}
-          </div>
-          <Space size={8}>{batchActionNodes}</Space>
-        </div>
-      ) : null}
     </div>
   )
 }
